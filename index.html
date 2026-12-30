@@ -59,12 +59,11 @@ const branches=[
 ];
 const branchBox=document.getElementById('branches'),home=document.getElementById('home'),detail=document.getElementById('detail');
 const STORE_KEY='nyanda_masubi_family_additions_v1';
-let additions=[];
-try{const rawAdditions=localStorage.getItem(STORE_KEY);const parsedAdditions=rawAdditions?JSON.parse(rawAdditions):[];additions=Array.isArray(parsedAdditions)?parsedAdditions:[];}catch(err){console.warn('Taarifa za nyongeza hazikusomeka; mfumo unaendelea bila kuzifuta.',err);additions=[];}
-function saveAdditions(){try{localStorage.setItem(STORE_KEY,JSON.stringify(additions));}catch(e){alert('Simu imeshindwa kuhifadhi taarifa. Pakua nakala ya kumbukumbu.');}}
+let additions=JSON.parse(localStorage.getItem(STORE_KEY)||'[]');
+function saveAdditions(){localStorage.setItem(STORE_KEY,JSON.stringify(additions));}
 function fillBranchSelect(){const sel=document.getElementById('newBranch');sel.innerHTML='';branches.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+b.name;sel.appendChild(o)});}
 
-function renderBranches(list=branches){branchBox.innerHTML='';list.forEach(b=>{const i=branches.indexOf(b),el=document.createElement('button');el.className='branch';el.innerHTML=`<b>${i+1}. ${b.name}</b><span>Fungua kuona maelezo ya tawi</span><em class="status ${b.groups.length?'':'missing'}">${b.status}</em>`;el.onclick=()=>window.openBranch(i);branchBox.appendChild(el)})}
+function renderBranches(list=branches){branchBox.innerHTML='';list.forEach(b=>{const i=branches.indexOf(b),el=document.createElement('button');el.className='branch';el.innerHTML=`<b>${i+1}. ${b.name}</b><span>Fungua kuona maelezo ya tawi</span><em class="status ${b.groups.length?'':'missing'}">${b.status}</em>`;el.onclick=()=>openBranch(i);branchBox.appendChild(el)})}
 function openBranch(i){const b=branches[i];home.style.display='none';detail.style.display='block';let html=`<button class="btn secondary back" onclick="showAll()">← Rudi kwenye matawi yote</button><h2>TAWI LA ${i+1} — ${b.name}</h2><div class="sub">${b.desc||'Taarifa za uzao hazijaorodheshwa kwenye nyaraka zilizopatikana.'}</div>`;
 if(!b.groups.length)html+=`<div class="note">Nyaraka zilizopo hazijaorodhesha majina ya watoto au wajukuu wa tawi hili. Majina hayajaongezwa kwa kubuni.</div>`;
 b.groups.forEach(g=>{html+=`<div class="group"><h3>${g.title}</h3><div class="people">${g.people.map(p=>`<div class="person">${p[1]?`<button type="button" onclick="this.parentElement.classList.toggle('open')">${p[0]}</button><div class="descendants"><b>Majina yaliyoorodheshwa:</b><br>${p[1]}</div>`:`<div style="font-weight:650">${p[0]}</div>`}</div>`).join('')}</div></div>`});
@@ -77,7 +76,7 @@ window.removeAdded=function(index){if(!confirm('Una uhakika unataka kuondoa jina
 document.getElementById('allBtn').onclick=showAll;
 document.getElementById('addBtn').onclick=()=>{const panel=document.getElementById('addPanel');panel.style.display=panel.style.display==='none'?'block':'none';};
 document.getElementById('cancelAdd').onclick=()=>document.getElementById('addPanel').style.display='none';
-document.getElementById('savePerson').onclick=()=>{const name=document.getElementById('newName').value.trim(),parent=document.getElementById('newParent').value.trim(),branch=Number(document.getElementById('newBranch').value);if(!name){alert('Tafadhali andika jina la mwanafamilia.');return;}additions.push({name,parent,branch,birth:document.getElementById('newBirth').value,death:document.getElementById('newDeath').value,notes:document.getElementById('newNotes').value,createdAt:new Date().toISOString()});saveAdditions();document.getElementById('newName').value='';document.getElementById('newParent').value='';document.getElementById('newBirth').value='';document.getElementById('newDeath').value='';document.getElementById('newNotes').value='';document.getElementById('addPanel').style.display='none';window.openBranch(branch);alert('Jina limehifadhiwa kwenye simu hii.');};
+document.getElementById('savePerson').onclick=()=>{const name=document.getElementById('newName').value.trim(),parent=document.getElementById('newParent').value.trim(),branch=Number(document.getElementById('newBranch').value);if(!name){alert('Tafadhali andika jina la mwanafamilia.');return;}additions.push({name,parent,branch,birth:document.getElementById('newBirth').value,death:document.getElementById('newDeath').value,notes:document.getElementById('newNotes').value,createdAt:new Date().toISOString()});saveAdditions();document.getElementById('newName').value='';document.getElementById('newParent').value='';document.getElementById('newBirth').value='';document.getElementById('newDeath').value='';document.getElementById('newNotes').value='';document.getElementById('addPanel').style.display='none';openBranch(branch);alert('Jina limehifadhiwa kwenye simu hii.');};
 document.getElementById('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify({title:'Family Tree Nyanda Masubi',version:1,additions},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Nyanda_Masubi_Backup.json';a.click();URL.revokeObjectURL(a.href);};
 document.getElementById('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.additions))throw new Error();additions=data.additions;saveAdditions();renderBranches();alert('Nakala imerejeshwa.');}catch(_){alert('Faili hili si nakala sahihi ya Family Tree.');}e.target.value='';};
 fillBranchSelect();
@@ -87,8 +86,8 @@ renderBranches();
 // ===== NYANDA MASUBI FAMILY TREE 4.0: EDITOR, DATES & CONFIRMED DELETION =====
 const META_KEY='nyanda_masubi_family_meta_v4';
 let personMeta={};
-try{const raw=localStorage.getItem(META_KEY);personMeta=raw?JSON.parse(raw):{};if(!personMeta||typeof personMeta!=='object'||Array.isArray(personMeta))personMeta={};}catch(e){personMeta={}}
-function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(personMeta));}catch(e){alert('Imeshindikana kuhifadhi taarifa za wasifu. Pakua nakala.');}}
+try{personMeta=JSON.parse(localStorage.getItem(META_KEY)||'{}')}catch(e){personMeta={}}
+function saveMeta(){localStorage.setItem(META_KEY,JSON.stringify(personMeta));}
 let activeEdit=null;
 function metaFor(key){return personMeta[key]||{birth:'',death:'',parent:'',notes:''}}
 function openEditor(data){activeEdit=data;const m=data.meta||{};document.getElementById('editorTitle').textContent=data.title||'Hariri taarifa';document.getElementById('editName').value=data.name||'';document.getElementById('editBirth').value=m.birth||'';document.getElementById('editDeath').value=m.death||'';document.getElementById('editParent').value=m.parent||'';document.getElementById('editDescendants').value=data.descendants||'';document.getElementById('editNotes').value=m.notes||'';['Marital','HomeRegion','HomeDistrict','HomeWard','HomeVillage','BurialRegion','BurialDistrict','BurialWard','BurialVillage'].forEach(k=>{const key=k[0].toLowerCase()+k.slice(1);document.getElementById('edit'+k).value=m[key]||''});document.getElementById('editPhoto').value='';document.getElementById('photoPreview').innerHTML=m.photo?`<img src="${m.photo}" alt="Picha ya profaili" style="width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--gold)">`:'Hakuna picha iliyohifadhiwa.';document.getElementById('editorModal').style.display='flex';}
@@ -125,8 +124,8 @@ renderBranches();
 // ===== 4.2: KILA JINA LINAFUNGUKA KUONYESHA VIZAZI VYAKE =====
 const NEST_KEY='nyanda_masubi_nested_people_v1';
 let nestedPeople={};
-try{const raw=localStorage.getItem(NEST_KEY);nestedPeople=raw?JSON.parse(raw):{};if(!nestedPeople||typeof nestedPeople!=='object'||Array.isArray(nestedPeople))nestedPeople={};}catch(e){nestedPeople={}}
-function saveNested(){try{localStorage.setItem(NEST_KEY,JSON.stringify(nestedPeople));}catch(e){alert('Imeshindikana kuhifadhi vizazi. Pakua nakala.');}}
+try{nestedPeople=JSON.parse(localStorage.getItem(NEST_KEY)||'{}')}catch(e){nestedPeople={}}
+function saveNested(){localStorage.setItem(NEST_KEY,JSON.stringify(nestedPeople));}
 function safeKey(s){return String(s).replace(/[^a-zA-Z0-9_-]/g,'_')}
 function legacyChildren(i,g,p){const person=branches[i].groups[g].people[p];const id=`legacy_${i}_${g}_${p}`;if(!nestedPeople[id]){const names=(person[1]||'').split(',').map(x=>x.trim()).filter(Boolean);nestedPeople[id]=names.map((name,k)=>({id:id+'_c'+k,name, birth:'',death:'',notes:''}));saveNested();}return nestedPeople[id];}
 function renderPersonNode(person,id,level=0){const kids=nestedPeople[id]||[];const meta=personMeta[id]||{};const info=[meta.birth?'Alizaliwa: '+meta.birth:'',meta.death?'Alifariki: '+meta.death:'',meta.parent?'Mzazi: '+meta.parent:'',meta.marital?'Ndoa: '+meta.marital:'',meta.homeVillage||meta.homeWard||meta.homeDistrict||meta.homeRegion?'Anaishi: '+[meta.homeVillage,meta.homeWard,meta.homeDistrict,meta.homeRegion].filter(Boolean).join(', '):'',meta.death&&(meta.burialVillage||meta.burialWard||meta.burialDistrict||meta.burialRegion)?'Amezikwa: '+[meta.burialVillage,meta.burialWard,meta.burialDistrict,meta.burialRegion].filter(Boolean).join(', '):'',meta.notes||''].filter(Boolean).join(' • ');return `<div class="person tree-person" style="margin-left:${Math.min(level,3)*5}px" data-node="${escapeHtml(id)}">${meta.photo?`<img src="${meta.photo}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:50%;float:left;margin:0 9px 5px 0">`:''}<button class="node-name" data-action="toggle" data-id="${escapeHtml(id)}">${escapeHtml(person.name)} <small style="color:#9a762f">${kids.length?'▼':'＋'}</small></button>${info?`<div class="descendants" style="display:block">${escapeHtml(info)}</div>`:''}<div class="editor-actions"><button class="mini" data-action="edit" data-id="${escapeHtml(id)}">Hariri</button><button class="mini gold" data-action="add" data-id="${escapeHtml(id)}">＋ Ongeza mtoto</button><button class="mini danger" data-action="delete" data-id="${escapeHtml(id)}">Futa</button></div><div class="child-list" id="children_${safeKey(id)}" style="display:none;margin:10px 0 0 12px;padding-left:10px;border-left:2px solid var(--gold)">${kids.map((c,j)=>renderPersonNode(c,c.id||id+'_child_'+j,level+1)).join('')}</div></div>`;}
@@ -143,17 +142,47 @@ if(id.startsWith('legacy_')){const a=id.split('_');if(a.length===4){const i=+a[1
 // Mtu aliyeongezwa moja kwa moja kwenye tawi.
 if(id.startsWith('added_')){const index=Number(id.slice(6));const person=additions[index];if(person){const meta=personMeta[id]||{birth:person.birth||'',death:person.death||'',parent:person.parent||'',notes:person.notes||''};return {name:person.name,meta,setName:n=>{person.name=n;},applyMeta:m=>{personMeta[id]=m;Object.assign(person,m);saveMeta();saveAdditions();},id};}}
 return null;}
-function addNested(id){const name=prompt('Andika jina kamili la mtoto/mwanafamilia:');if(!name||!name.trim())return;const child={id:id+'_n'+Date.now(),name:name.trim(),birth:'',death:'',parent:'',notes:''};if(!nestedPeople[id])nestedPeople[id]=[];nestedPeople[id].push(child);saveNested();if(id.startsWith('legacy_')){const a=id.split('_');window.openBranch(+a[1]);}else if(window.currentBranch>=0)window.openBranch(window.currentBranch);}
+function addNested(id){const name=prompt('Andika jina kamili la mtoto/mwanafamilia:');if(!name||!name.trim())return;const child={id:id+'_n'+Date.now(),name:name.trim(),birth:'',death:'',parent:'',notes:''};if(!nestedPeople[id])nestedPeople[id]=[];nestedPeople[id].push(child);saveNested();if(id.startsWith('legacy_')){const a=id.split('_');openBranch(+a[1]);}else if(window.currentBranch>=0)openBranch(window.currentBranch);}
 function editNested(id){const n=findNode(id);if(!n)return;openEditor({title:'Hariri mwanafamilia',name:n.name,key:id,meta:n.meta||{},setName:n.setName,applyMeta:n.applyMeta});}
-function deleteNested(id){const n=findNode(id);if(!n||!confirm('Una uhakika unataka kufuta '+n.name+'?'))return;for(const [parent,arr] of Object.entries(nestedPeople)){const ix=arr.findIndex(x=>x.id===id);if(ix>=0){arr.splice(ix,1);delete nestedPeople[id];saveNested();if(window.currentBranch>=0)window.openBranch(window.currentBranch);return;}}
-if(id.startsWith('legacy_')){const a=id.split('_');delete nestedPeople[id];const [i,g,p]=a.slice(1).map(Number);branches[i].groups[g].people.splice(p,1);saveTreeBackupState();window.openBranch(i);}}
+function deleteNested(id){const n=findNode(id);if(!n||!confirm('Una uhakika unataka kufuta '+n.name+'?'))return;for(const [parent,arr] of Object.entries(nestedPeople)){const ix=arr.findIndex(x=>x.id===id);if(ix>=0){arr.splice(ix,1);delete nestedPeople[id];saveNested();if(window.currentBranch>=0)openBranch(window.currentBranch);return;}}
+if(id.startsWith('legacy_')){const a=id.split('_');delete nestedPeople[id];const [i,g,p]=a.slice(1).map(Number);branches[i].groups[g].people.splice(p,1);saveTreeBackupState();openBranch(i);}}
 // Replace the earlier flat-list branch screen with clickable recursive people.
 window.openBranch=function(i){window.currentBranch=i;const b=branches[i];home.style.display='none';detail.style.display='block';let html=`<button class="btn secondary back" onclick="showAll()">← Rudi kwenye matawi yote</button><h2>TAWI LA ${i+1} — ${escapeHtml(b.name)}</h2><div class="editor-actions"><button class="mini" onclick="editBranch(${i})">Hariri jina la tawi</button><button class="mini gold" onclick="addToBranch(${i})">＋ Ongeza mwanafamilia</button></div><div class="sub">Bonyeza jina lolote kufungua uzao wake. Kila mtu anaweza kuhaririwa au kuongezewa watoto.</div>`;
 if(!b.groups.length)html+=`<div class="note">Hakuna majina ya uzao yaliyoorodheshwa kwenye nyaraka zilizopo. Unaweza kuongeza mwanafamilia kwenye tawi hili.</div>`;
 b.groups.forEach((g,gi)=>{html+=`<div class="group"><h3>${escapeHtml(g.title)} <button class="mini" onclick="editGroup(${i},${gi})">Hariri kundi</button></h3><div class="people">${g.people.map((p,pi)=>{const id=`legacy_${i}_${gi}_${pi}`;const kids=legacyChildren(i,gi,pi);return renderPersonNode({name:p[0]},id,0);}).join('')}</div></div>`;});
 const added=additions.filter(x=>x.branch===i);if(added.length){html+=`<div class="group"><h3>Wanafamilia walioongezwa</h3><div class="people">${added.map(p=>{const idx=additions.indexOf(p),id='added_'+idx;return `<div class="person tree-person">${renderPersonNode(p,id,0)}<div class="editor-actions"><button class="mini" onclick="editAdded(${idx})">Hariri taarifa</button><button class="mini danger" onclick="removeAdded(${idx})">Futa</button></div></div>`}).join('')}</div></div>`;}
 detail.innerHTML=html;detail.onclick=e=>{const btn=e.target.closest('[data-action]');if(!btn)return;const id=btn.dataset.id,action=btn.dataset.action;if(action==='toggle'){const el=document.getElementById('children_'+safeKey(id));if(el){if(id.startsWith('legacy_')){const a=id.split('_');legacyChildren(+a[1],+a[2],+a[3]);el.innerHTML=(nestedPeople[id]||[]).map((c,j)=>renderPersonNode(c,c.id||id+'_c'+j,1)).join('');}el.style.display=el.style.display==='none'?'block':'none';}}if(action==='edit')editNested(id);if(action==='add')addNested(id);if(action==='delete')deleteNested(id);};window.scrollTo({top:0,behavior:'smooth'});};
-window.addToBranch=function(i){const name=prompt('Jina kamili la mwanafamilia:');if(!name||!name.trim())return;additions.push({branch:i,name:name.trim(),parent:'',birth:'',death:'',notes:'',createdAt:new Date().toISOString()});saveAdditions();window.openBranch(i);};
+window.addToBranch=function(i){const name=prompt('Jina kamili la mwanafamilia:');if(!name||!name.trim())return;additions.push({branch:i,name:name.trim(),parent:'',birth:'',death:'',notes:'',createdAt:new Date().toISOString()});saveAdditions();openBranch(i);};
 window.toggleNode=function(id){const el=document.getElementById('children_'+id);if(el)el.style.display=el.style.display==='none'?'block':'none';};
+
+
+// ===== FIX: hakikisha matawi yanaonekana na vitufe vinafikiwa =====
+// Tumia orodha ileile ya matawi iliyopo juu; usibadilishe majina ya ukoo.
+window.showAll = showAll;
+window.openBranch = window.openBranch || openBranch;
+window.renderFamilyBranches = function(){
+  const box = document.getElementById('branches');
+  if (!box || !Array.isArray(branches)) return;
+  box.replaceChildren();
+  branches.forEach((branch, index) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'branch';
+    const name = document.createElement('b');
+    name.textContent = (index + 1) + '. ' + branch.name;
+    const hint = document.createElement('span');
+    hint.textContent = 'Fungua kuona maelezo ya tawi';
+    const status = document.createElement('em');
+    status.className = 'status' + (branch.groups && branch.groups.length ? '' : ' missing');
+    status.textContent = branch.status || 'Taarifa za uzao hazijaorodheshwa';
+    card.append(name, hint, status);
+    card.addEventListener('click', () => {
+      if (typeof window.openBranch === 'function') window.openBranch(index);
+      else alert('Sehemu ya kufungua tawi haijapatikana. Tafadhali pakia upya ukurasa.');
+    });
+    box.appendChild(card);
+  });
+};
+window.renderFamilyBranches();
 
 </script></body></html>
