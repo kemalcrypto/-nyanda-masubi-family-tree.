@@ -241,24 +241,15 @@ window.renderFamilyBranches();
       <form id="familyIdentityForm">
         <label>1. Jina lako kamili</label>
         <input id="familyApplicant" required
-          placeholder="Mfano: Luzelela">
+          placeholder="Mfano: Baraka Nyanda">
 
         <label>2. Baba au mama yako anaitwa nani?</label>
         <input id="familyParent" required
-          placeholder="Mfano: Masalu">
+          placeholder="Mfano: Paulo Nyanda">
 
         <label>3. Uzao wako unatokana na nani?</label>
         <input id="familyLineage" required
-          placeholder="Mfano: Mahondola">
-
-        <label>4. Kielelezo cha kuthibitisha uhusiano</label>
-        <input id="familyEvidence" type="file" required
-          accept="image/*,.pdf">
-
-        <p style="font-size:11px;color:#69758a;line-height:1.6">
-          Unaweza kuweka picha ya nyaraka za ukoo au barua
-          ya uthibitisho kutoka kwa mzee wa familia.
-        </p>
+          placeholder="Mfano: Mwanaidi">
 
         <button class="gate-btn" type="submit">INGIA</button>
       </form>
@@ -271,20 +262,10 @@ window.renderFamilyBranches();
   .addEventListener('submit',function(e){
     e.preventDefault();
 
-    const file=document.getElementById('familyEvidence').files[0];
-
-    if(!file)return;
-
-    if(file.size>5*1024*1024){
-      alert('Kielelezo kisizidi MB 5.');
-      return;
-    }
-
     const application={
       name:document.getElementById('familyApplicant').value.trim(),
       parent:document.getElementById('familyParent').value.trim(),
       lineage:document.getElementById('familyLineage').value.trim(),
-      evidenceName:file.name,
       status:'PENDING',
       submittedAt:new Date().toISOString()
     };
