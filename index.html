@@ -184,5 +184,131 @@ window.renderFamilyBranches = function(){
   });
 };
 window.renderFamilyBranches();
+ 
+// ===== NYANDA MASUBI: FAMILY IDENTITY GATE =====
+(function(){
+  const style = document.createElement('style');
+  style.textContent = `
+  #familyGate{
+    position:fixed;inset:0;z-index:9999;
+    overflow:auto;background:#f4f1e9;
+    padding:20px 14px;
+  }
+  #familyGate .gate-card{
+    max-width:480px;margin:25px auto;
+    background:white;border:1px solid #c7a35a;
+    border-radius:20px;padding:23px;
+    box-shadow:0 15px 40px #101b3d20;
+  }
+  #familyGate h2{
+    font-family:Georgia,serif;color:#101b3d;
+    text-align:center;font-size:23px;
+  }
+  #familyGate label{
+    display:block;margin:15px 0 6px;
+    font-size:13px;font-weight:750;color:#26375d;
+  }
+  #familyGate input{
+    width:100%;padding:13px;border:1px solid #e5dcc9;
+    border-radius:10px;font-size:15px;
+  }
+  #familyGate .gate-btn{
+    width:100%;margin-top:20px;padding:14px;
+    border:1px solid #c7a35a;border-radius:11px;
+    background:#17264d;color:white;
+    font-size:16px;font-weight:800;
+  }
+  #familyGate .gate-message{
+    display:none;margin-top:15px;padding:13px;
+    background:#fff8e8;border-radius:10px;
+    color:#72551d;font-size:13px;line-height:1.6;
+  }`;
+  document.head.appendChild(style);
+
+  const gate=document.createElement('section');
+  gate.id='familyGate';
+  gate.innerHTML=`
+    <div class="gate-card">
+      <div style="text-align:center;font-size:30px;color:#c7a35a">♛</div>
+      <h2>NYANDA MASUBI</h2>
+      <p style="text-align:center;color:#69758a;font-size:13px">
+        UTAMBULISHO WA MWANAFAMILIA
+      </p>
+      <p style="font-size:13px;line-height:1.6;color:#69758a">
+        Jitambulishe kwa kueleza chimbuko lako ndani ya ukoo wa Nyanda Masubi.
+      </p>
+
+      <form id="familyIdentityForm">
+        <label>1. Jina lako kamili</label>
+        <input id="familyApplicant" required
+          placeholder="Mfano: Luzelela">
+
+        <label>2. Baba au mama yako anaitwa nani?</label>
+        <input id="familyParent" required
+          placeholder="Mfano: Masalu">
+
+        <label>3. Uzao wako unatokana na nani?</label>
+        <input id="familyLineage" required
+          placeholder="Mfano: Mahondola">
+
+        <label>4. Kielelezo cha kuthibitisha uhusiano</label>
+        <input id="familyEvidence" type="file" required
+          accept="image/*,.pdf">
+
+        <p style="font-size:11px;color:#69758a;line-height:1.6">
+          Unaweza kuweka picha ya nyaraka za ukoo au barua
+          ya uthibitisho kutoka kwa mzee wa familia.
+        </p>
+
+        <button class="gate-btn" type="submit">INGIA</button>
+      </form>
+
+      <div id="familyGateMessage" class="gate-message"></div>
+    </div>`;
+  document.body.appendChild(gate);
+
+  document.getElementById('familyIdentityForm')
+  .addEventListener('submit',function(e){
+    e.preventDefault();
+
+    const file=document.getElementById('familyEvidence').files[0];
+
+    if(!file)return;
+
+    if(file.size>5*1024*1024){
+      alert('Kielelezo kisizidi MB 5.');
+      return;
+    }
+
+    const application={
+      name:document.getElementById('familyApplicant').value.trim(),
+      parent:document.getElementById('familyParent').value.trim(),
+      lineage:document.getElementById('familyLineage').value.trim(),
+      evidenceName:file.name,
+      status:'PENDING',
+      submittedAt:new Date().toISOString()
+    };
+
+    const message=document.getElementById('familyGateMessage');
+    message.style.display='block';
+    message.textContent=
+      'Utambulisho umekamilika. Ombi lako linahitaji kuwasilishwa na kuhakikiwa na msimamizi. Tafadhali subiri approval.';
+
+    // Hifadhi rasimu ya ombi kwenye kifaa hiki.
+    // Hii bado si mfumo wa approval wa mtandaoni.
+    try{
+      localStorage.setItem(
+        'nyanda_masubi_identity_draft',
+        JSON.stringify(application)
+      );
+    }catch(err){
+      alert('Imeshindikana kuhifadhi taarifa.');
+    }
+  });
+
+  // Zuia kuonyesha Family Tree kabla ya approval.
+  document.querySelector('main').style.display='none';
+})();
+ 
 
 </script></body></html>
