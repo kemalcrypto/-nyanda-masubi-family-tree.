@@ -185,111 +185,124 @@ window.renderFamilyBranches = function(){
 };
 window.renderFamilyBranches();
  
-// ===== NYANDA MASUBI: FAMILY IDENTITY GATE =====
+// ===== NYANDA MASUBI: INSTANT FAMILY VERIFICATION =====
 (function(){
-  const style = document.createElement('style');
-  style.textContent = `
-  #familyGate{
-    position:fixed;inset:0;z-index:9999;
-    overflow:auto;background:#f4f1e9;
-    padding:20px 14px;
-  }
-  #familyGate .gate-card{
-    max-width:480px;margin:25px auto;
-    background:white;border:1px solid #c7a35a;
-    border-radius:20px;padding:23px;
-    box-shadow:0 15px 40px #101b3d20;
-  }
-  #familyGate h2{
-    font-family:Georgia,serif;color:#101b3d;
-    text-align:center;font-size:23px;
-  }
-  #familyGate label{
-    display:block;margin:15px 0 6px;
-    font-size:13px;font-weight:750;color:#26375d;
-  }
-  #familyGate input{
-    width:100%;padding:13px;border:1px solid #e5dcc9;
-    border-radius:10px;font-size:15px;
-  }
-  #familyGate .gate-btn{
-    width:100%;margin-top:20px;padding:14px;
-    border:1px solid #c7a35a;border-radius:11px;
-    background:#17264d;color:white;
-    font-size:16px;font-weight:800;
-  }
-  #familyGate .gate-message{
-    display:none;margin-top:15px;padding:13px;
-    background:#fff8e8;border-radius:10px;
-    color:#72551d;font-size:13px;line-height:1.6;
-  }`;
+  const style=document.createElement('style');
+  style.textContent=`
+    #familyGate{position:fixed;inset:0;z-index:99999;overflow:auto;background:#f4f1e9;padding:20px 14px}
+    #familyGate .gate-card{max-width:480px;margin:20px auto;background:#fff;border:1px solid #c7a35a;border-radius:22px;padding:24px;box-shadow:0 15px 40px #101b3d20}
+    #familyGate h2{font-family:Georgia,serif;color:#101b3d;text-align:center;font-size:25px}
+    #familyGate label{display:block;margin:17px 0 7px;font-size:14px;font-weight:750;color:#26375d}
+    #familyGate input{width:100%;padding:14px;border:1px solid #e5dcc9;border-radius:12px;font-size:15px;outline:none}
+    #familyGate input:focus{border-color:#c7a35a;background:#f5f8ff}
+    #familyGate .gate-btn{width:100%;margin-top:22px;padding:15px;border:1px solid #c7a35a;border-radius:12px;background:#17264d;color:#fff;font-size:17px;font-weight:800;cursor:pointer}
+    #familyGateMessage{display:none;margin-top:15px;padding:14px;border-radius:10px;font-size:13px;line-height:1.7}
+    #familyGateMessage.error{display:block;background:#fff0ef;border:1px solid #efc7c2;color:#991b1b}
+    #familyGateMessage.success{display:block;background:#e8f5ed;border:1px solid #b9ddc5;color:#246b4b}
+  `;
   document.head.appendChild(style);
 
   const gate=document.createElement('section');
   gate.id='familyGate';
   gate.innerHTML=`
     <div class="gate-card">
-      <div style="text-align:center;font-size:30px;color:#c7a35a">♛</div>
+      <div style="text-align:center;font-size:34px;color:#c7a35a">♛</div>
       <h2>NYANDA MASUBI</h2>
-      <p style="text-align:center;color:#69758a;font-size:13px">
-        UTAMBULISHO WA MWANAFAMILIA
-      </p>
-      <p style="font-size:13px;line-height:1.6;color:#69758a">
-        Jitambulishe kwa kueleza chimbuko lako ndani ya ukoo wa Nyanda Masubi.
-      </p>
-
+      <p style="text-align:center;color:#69758a;font-size:13px">UTAMBULISHO WA MWANAFAMILIA</p>
+      <p style="font-size:14px;line-height:1.7;color:#69758a">Jitambulishe kwa kueleza chimbuko lako ndani ya ukoo wa Nyanda Masubi.</p>
       <form id="familyIdentityForm">
         <label>1. Jina lako kamili</label>
-        <input id="familyApplicant" required
-          placeholder="Mfano: Baraka Nyanda">
-
+        <input id="familyApplicant" required autocomplete="name" placeholder="Andika jina lako kamili">
         <label>2. Baba au mama yako anaitwa nani?</label>
-        <input id="familyParent" required
-          placeholder="Mfano: Paulo Nyanda">
-
+        <input id="familyParent" required placeholder="Andika jina la baba au mama">
         <label>3. Uzao wako unatokana na nani?</label>
-        <input id="familyLineage" required
-          placeholder="Mfano: Mwanaidi">
-
+        <input id="familyLineage" required placeholder="Mfano: MAHONDOLA">
         <button class="gate-btn" type="submit">INGIA</button>
       </form>
-
-      <div id="familyGateMessage" class="gate-message"></div>
+      <div id="familyGateMessage" role="alert"></div>
     </div>`;
   document.body.appendChild(gate);
+  const main=document.querySelector('main');
+  if(main) main.style.display='none';
 
-  document.getElementById('familyIdentityForm')
-  .addEventListener('submit',function(e){
+  function norm(v){
+    return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  }
+  function tokens(v){return norm(v).split(' ').filter(Boolean);}
+  function nameMatches(entered,stored){
+    const a=tokens(entered),b=tokens(stored);
+    if(a.length<2||!b.length)return false;
+    // Kumbukumbu nyingine zina jina la kwanza au jina la utani pekee.
+    return a[0]===b[0] && (b.length===1 || b.every(x=>a.includes(x)) || a.slice(1).some(x=>b.includes(x)));
+  }
+  function parentMatches(entered,stored){
+    const a=tokens(entered),b=tokens(stored);
+    return a.length>=2 && b.length>=2 && a.every(x=>b.includes(x));
+  }
+  function lineageMatches(entered,branchName){
+    const a=tokens(entered),b=tokens(branchName);
+    return a.length>0 && a.some(x=>b.includes(x));
+  }
+
+  function verifyFamily(applicant,parent,lineage){
+    if(!Array.isArray(branches))return false;
+    for(let i=0;i<branches.length;i++){
+      const branch=branches[i];
+      if(!lineageMatches(lineage,branch.name))continue;
+      for(let g=0;g<(branch.groups||[]).length;g++){
+        for(let p=0;p<branch.groups[g].people.length;p++){
+          const person=branch.groups[g].people[p];
+          const parentName=personMeta?.[`b${i}g${g}p${p}`]?.parent || branch.name;
+          if(nameMatches(applicant,person[0]) && parentMatches(parent,parentName))return true;
+
+          // Watoto waliotajwa kwenye kumbukumbu za mtu huyu.
+          const legacyId=`legacy_${i}_${g}_${p}`;
+          const directKids=nestedPeople?.[legacyId] || (person[1] ?
+            person[1].split(',').map((name,k)=>({id:legacyId+'_c'+k,name:name.trim()})).filter(x=>x.name) : []);
+
+          function searchKids(list,immediateParent){
+            for(const child of list){
+              const childName=child.name||'';
+              const savedParent=child.parent || child.meta?.parent || immediateParent;
+              if(nameMatches(applicant,childName) && parentMatches(parent,savedParent))return true;
+              const childId=child.id;
+              if(childId && nestedPeople?.[childId] && searchKids(nestedPeople[childId],childName))return true;
+            }
+            return false;
+          }
+          if(searchKids(directKids,person[0]))return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  document.getElementById('familyIdentityForm').addEventListener('submit',function(e){
     e.preventDefault();
-
-    const application={
-      name:document.getElementById('familyApplicant').value.trim(),
-      parent:document.getElementById('familyParent').value.trim(),
-      lineage:document.getElementById('familyLineage').value.trim(),
-      status:'PENDING',
-      submittedAt:new Date().toISOString()
-    };
-
+    const applicant=document.getElementById('familyApplicant').value.trim();
+    const parent=document.getElementById('familyParent').value.trim();
+    const lineage=document.getElementById('familyLineage').value.trim();
     const message=document.getElementById('familyGateMessage');
-    message.style.display='block';
-    message.textContent=
-      'Utambulisho umekamilika. Ombi lako linahitaji kuwasilishwa na kuhakikiwa na msimamizi. Tafadhali subiri approval.';
 
-    // Hifadhi rasimu ya ombi kwenye kifaa hiki.
-    // Hii bado si mfumo wa approval wa mtandaoni.
-    try{
-      localStorage.setItem(
-        'nyanda_masubi_identity_draft',
-        JSON.stringify(application)
-      );
-    }catch(err){
-      alert('Imeshindikana kuhifadhi taarifa.');
+    if(verifyFamily(applicant,parent,lineage)){
+      message.className='success';
+      message.textContent='Utambulisho umethibitishwa. Karibu kwenye ukoo wa Nyanda Masubi.';
+      sessionStorage.setItem('nyanda_masubi_verified','true');
+      setTimeout(()=>{
+        gate.remove();
+        if(main)main.style.display='block';
+        window.scrollTo({top:0,behavior:'smooth'});
+      },450);
+    }else{
+      message.className='error';
+      message.textContent='Samahani, taarifa ulizoweka hazijathibitishwa. Inaonekana wewe si sehemu ya ukoo wa Nyanda Masubi. Tafadhali hakiki jina lako, jina la mzazi na chimbuko la uzao wako.';
     }
   });
 
-  // Zuia kuonyesha Family Tree kabla ya approval.
-  document.querySelector('main').style.display='none';
+  if(sessionStorage.getItem('nyanda_masubi_verified')==='true'){
+    gate.remove();
+    if(main)main.style.display='block';
+  }
 })();
- 
-
 </script></body></html>
